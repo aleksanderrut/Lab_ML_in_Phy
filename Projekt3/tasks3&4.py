@@ -2,7 +2,8 @@ import torch
 import torch.nn as nn
 import numpy as np
 import matplotlib.pyplot as plt
-
+from PIL import Image
+import torchvision.transforms as transforms
 
 # ============================================================
 # ROTATION
@@ -446,12 +447,19 @@ print("Mean difference:", difference.mean().item())
 # TEST 2: GroupConv2d on independent random input
 # ------------------------------------------------------------
 
-batchsize = 2
 in_channels = layer.in_channels
-S = 32
 
-# Generate random input with C4 orientation axis
-x_test = torch.randn(batchsize, in_channels, 4, S, S)
+image_path = r"Projekt3\imag_floder\imag_sq.jpg"
+
+image = Image.open(image_path).convert('L')
+
+transform = transforms.ToTensor()
+image_tensor = transform(image)
+
+x_test = image_tensor.unsqueeze(0).unsqueeze(2)
+x_test = x_test.repeat(1, layer.in_channels, 4, 1, 1)
+
+print("Input shape:", x_test.shape)
 
 # Apply group transformation
 gx_test = rotate(x_test, 1).roll(1, dims=-3)
@@ -477,28 +485,55 @@ print("Mean difference:", difference_test.mean().item())
 # VISUALIZATION
 # ------------------------------------------------------------
 
-fig, axes = plt.subplots(2, 4, figsize=(14, 7))
+fig, axes = plt.subplots(4, 4, figsize=(12, 12))
 
+# ============================================================
+# Row 1: Original input
+# ============================================================
 for r in range(4):
-
     axes[0, r].imshow(
+        x_test[0, 0, r].detach().numpy(),
+        cmap='gray'
+    )
+    axes[0, r].set_title(f'x_test, orientation {r * 90}°')
+    axes[0, r].axis('off')
+
+# ============================================================
+# Row 2: Transformed input
+# ============================================================
+for r in range(4):
+    axes[1, r].imshow(
+        gx_test[0, 0, r].detach().numpy(),
+        cmap='gray'
+    )
+    axes[1, r].set_title(f'gx_test, orientation {r * 90}°')
+    axes[1, r].axis('off')
+
+# ============================================================
+# Row 3: Output for original input
+# ============================================================
+for r in range(4):
+    axes[2, r].imshow(
         y_test[0, 0, r].detach().numpy(),
         cmap='jet'
     )
-    axes[0, r].set_title(f'Original, orientation {r}')
-    axes[0, r].axis('off')
+    axes[2, r].set_title(f'y_test, orientation {r * 90}°')
+    axes[2, r].axis('off')
 
-    axes[1, r].imshow(
+# ============================================================
+# Row 4: Output for transformed input
+# ============================================================
+for r in range(4):
+    axes[3, r].imshow(
         gy_test[0, 0, r].detach().numpy(),
         cmap='jet'
     )
-    axes[1, r].set_title(f'Transformed, orientation {r}')
-    axes[1, r].axis('off')
+    axes[3, r].set_title(f'gy_test, orientation {r * 90}°')
+    axes[3, r].axis('off')
 
-plt.suptitle("GroupConv2d equivariance test")
+plt.suptitle("GroupConv2d equivariance test", fontsize=14)
 plt.tight_layout()
 plt.show()
-
 
 # ============================================================
 # 6. VISUALIZATION OF LIFTING OUTPUT
