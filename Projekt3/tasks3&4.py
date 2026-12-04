@@ -285,24 +285,45 @@ print("\nLiftingConv2d:")
 print("Learnable weights:", net.lifting.weight.shape)
 print("Generated filters:", _filter.shape)
 
-fig, axes = plt.subplots(8, 4, figsize=(8, 14))
+fig, axes = plt.subplots(
+    8, 4,
+    figsize=(10, 16),
+    constrained_layout=True
+)
+
+vmax = _filter.abs().max().item()
+vmin = -vmax
 
 for i in range(8):
     for r in range(4):
 
-        axes[i, r].imshow(
+        im = axes[i, r].imshow(
             _filter[i, r, 0].detach().numpy(),
-            cmap='RdBu_r'
+            cmap='RdBu_r',
+            vmin=vmin,
+            vmax=vmax
         )
 
         axes[i, r].set_title(
-            f'Filter {i}, rotation {r * 90}°'
+            f'Filter {i}, rotation {r * 90}°',
+            fontsize=9,
+            pad=5
         )
 
         axes[i, r].axis('off')
 
-plt.suptitle("LiftingConv2d – rotated filters")
-plt.tight_layout()
+fig.colorbar(
+    im,
+    ax=axes,
+    shrink=0.7,
+    label='Weight value'
+)
+
+fig.suptitle(
+    "LiftingConv2d – rotated filters",
+    fontsize=14
+)
+
 plt.show()
 
 
@@ -320,29 +341,50 @@ print("Generated filters:", _filter.shape)
 out_channel = 0
 in_channel = 0
 
-fig, axes = plt.subplots(4, 4, figsize=(9, 9))
+fig, axes = plt.subplots(
+    4, 4,
+    figsize=(10, 10),
+    constrained_layout=True
+)
+
+vmax = _filter.abs().max().item()
+vmin = -vmax
 
 for r_out in range(4):
     for r_in in range(4):
 
-        axes[r_out, r_in].imshow(
+        im = axes[r_out, r_in].imshow(
             _filter[
                 out_channel,
                 r_out,
                 in_channel,
                 r_in
             ].detach().numpy(),
-            cmap='RdBu_r'
+            cmap='RdBu_r',
+            vmin=vmin,
+            vmax=vmax
         )
 
         axes[r_out, r_in].set_title(
-            f'Out: {r_out * 90}°, In: {r_in * 90}°'
+            f'Out: {r_out * 90}°, In: {r_in * 90}°',
+            fontsize=9,
+            pad=5
         )
 
         axes[r_out, r_in].axis('off')
 
-plt.suptitle("GroupConv2d – generated filters")
-plt.tight_layout()
+fig.colorbar(
+    im,
+    ax=axes,
+    shrink=0.8,
+    label='Weight value'
+)
+
+fig.suptitle(
+    "GroupConv2d – generated filters",
+    fontsize=14
+)
+
 plt.show()
 
 
