@@ -390,221 +390,152 @@ plt.show()
 
 
 # ============================================================
-# 4. EQUIVARIANCE TEST – LIFTING CONVOLUTION
-# ============================================================
-
-batchsize = 5
-S = 33
-
-x = torch.randn(batchsize, 1, S, S)
-gx = rotate(x, 1)
-
-with torch.no_grad():
-
-    psi_x = net.lifting(x)
-    psi_gx = net.lifting(gx)
-
-    expected_psi_gx = rotate(psi_x, 1).roll(1, dims=-3)
-
-print("\nLiftingConv2d equivariance test:")
-print("Output shape:", psi_x.shape)
-
-print(
-    "Maximum difference:",
-    torch.max(torch.abs(psi_gx - expected_psi_gx)).item()
-)
-
-
-# ============================================================
-# 5. EQUIVARIANCE TEST – GROUP CONVOLUTION
+# GROUP CONVOLUTION – EQUIVARIANCE TEST
 # ============================================================
 
 layer = net.hidden_layers[0][0]
 layer.eval()
 
 # ------------------------------------------------------------
-# TEST 1: GroupConv2d applied to LiftingConv2d output
+# 1. Load image and extract 4 different fragments
+# ------------------------------------------------------------
+
+image_path = r"Projekt3\imag_floder\imag_sq.jpg"
+
+image = Image.open(image_path).convert('L')
+image_tensor = transforms.ToTensor()(image)
+
+# Image dimensions
+_, H, W = image_tensor.shape
+
+# Divide image into 4 different fragments
+h, w = H // 2, W // 2
+
+fragments = [
+    image_tensor[:, :h, :w],       # Top-left
+    image_tensor[:, :h, w:],       # Top-right
+    image_tensor[:, h:, :w],       # Bottom-left
+    image_tensor[:, h:, w:]        # Bottom-right
+]
+
+# Make all fragments have the same size
+fragments = [
+    torch.nn.functional.interpolate(
+        fragment.unsqueeze(0),
+        size=(h, w),
+        mode='bilinear',
+        align_corners=False
+    ).squeeze(0)
+    for fragment in fragments
+]
+
+# Stack fragments as orientation channels
+# Shape: (1, 4, h, w)
+
+x = torch.stack(fragments, dim=1)
+
+# Add feature-channel dimension
+# Shape: (1, 1, 4, h, w)
+
+x = x.unsqueeze(1)
+
+# Repeat over feature channels
+# Shape: (1, layer.in_channels, 4, h, w)
+
+x = x.repeat(1, layer.in_channels, 1, 1, 1)
+
+print("Input shape:", x.shape)
+
+
+# ------------------------------------------------------------
+# 2. Create transformed input
+# ------------------------------------------------------------
+
+gx = rotate(x, 1).roll(1, dims=-3)
+
+print("Transformed input shape:", gx.shape)
+
+
+# ------------------------------------------------------------
+# 3. Apply GroupConv2d
 # ------------------------------------------------------------
 
 with torch.no_grad():
 
-    # Original and rotated inputs
-    y = layer(psi_x)
-    gy = layer(psi_gx)
+    # Original input
+    y = layer(x)
 
-    # Expected transformed output
+    # Transformed input
+    gy = layer(gx)
+
+    # Transform original output
     expected_gy = rotate(y, 1).roll(1, dims=-3)
 
+    # Difference
     difference = torch.abs(gy - expected_gy)
 
-print("TEST 1: GroupConv2d after LiftingConv2d")
+
+print("\nGroupConv2d equivariance test:")
+print("Input shape:", x.shape)
 print("Output shape:", y.shape)
 print("Maximum difference:", difference.max().item())
 print("Mean difference:", difference.mean().item())
 
 
 # ------------------------------------------------------------
-# TEST 2: GroupConv2d on independent random input
+# 4. VISUALIZATION – 5 ROWS x 4 CHANNELS
 # ------------------------------------------------------------
 
-in_channels = layer.in_channels
-
-image_path = r"Projekt3\imag_floder\imag_sq.jpg"
-
-image = Image.open(image_path).convert('L')
-
-transform = transforms.ToTensor()
-image_tensor = transform(image)
-
-x_test = image_tensor.unsqueeze(0).unsqueeze(2)
-x_test = x_test.repeat(1, layer.in_channels, 4, 1, 1)
-
-print("Input shape:", x_test.shape)
-
-# Apply group transformation
-gx_test = rotate(x_test, 1).roll(1, dims=-3)
-
-with torch.no_grad():
-
-    # Compute outputs
-    y_test = layer(x_test)
-    gy_test = layer(gx_test)
-
-    # Expected transformed output
-    expected_gy_test = rotate(y_test, 1).roll(1, dims=-3)
-
-    difference_test = torch.abs(gy_test - expected_gy_test)
-
-print("\nTEST 2: GroupConv2d on independent random input")
-print("Output shape:", y_test.shape)
-print("Maximum difference:", difference_test.max().item())
-print("Mean difference:", difference_test.mean().item())
-
-
-# ------------------------------------------------------------
-# VISUALIZATION
-# ------------------------------------------------------------
-
-fig, axes = plt.subplots(4, 4, figsize=(12, 12))
-
-# ============================================================
-# Row 1: Original input
-# ============================================================
-for r in range(4):
-    axes[0, r].imshow(
-        x_test[0, 0, r].detach().numpy(),
-        cmap='gray'
-    )
-    axes[0, r].set_title(f'x_test, orientation {r * 90}°')
-    axes[0, r].axis('off')
-
-# ============================================================
-# Row 2: Transformed input
-# ============================================================
-for r in range(4):
-    axes[1, r].imshow(
-        gx_test[0, 0, r].detach().numpy(),
-        cmap='gray'
-    )
-    axes[1, r].set_title(f'gx_test, orientation {r * 90}°')
-    axes[1, r].axis('off')
-
-# ============================================================
-# Row 3: Output for original input
-# ============================================================
-for r in range(4):
-    axes[2, r].imshow(
-        y_test[0, 0, r].detach().numpy(),
-        cmap='jet'
-    )
-    axes[2, r].set_title(f'y_test, orientation {r * 90}°')
-    axes[2, r].axis('off')
-
-# ============================================================
-# Row 4: Output for transformed input
-# ============================================================
-for r in range(4):
-    axes[3, r].imshow(
-        gy_test[0, 0, r].detach().numpy(),
-        cmap='jet'
-    )
-    axes[3, r].set_title(f'gy_test, orientation {r * 90}°')
-    axes[3, r].axis('off')
-
-plt.suptitle("GroupConv2d equivariance test", fontsize=14)
-plt.tight_layout()
-plt.show()
-
-# ============================================================
-# 6. VISUALIZATION OF LIFTING OUTPUT
-# ============================================================
-
-fig, axes = plt.subplots(1, 4, figsize=(16, 4))
-
-for i in range(4):
-
-    axes[i].imshow(
-        psi_x[0, 0, i].detach().numpy(),
-        cmap='jet'
-    )
-
-    axes[i].set_title(f'Rotation {i * 90}°')
-    axes[i].axis('off')
-
-fig.suptitle(r'$\Psi(x)$')
-plt.tight_layout()
-plt.show()
-
-
-fig, axes = plt.subplots(1, 4, figsize=(16, 4))
-
-for i in range(4):
-
-    axes[i].imshow(
-        psi_gx[0, 0, i].detach().numpy(),
-        cmap='jet'
-    )
-
-    axes[i].set_title(f'Rotation {i * 90}°')
-    axes[i].axis('off')
-
-fig.suptitle(r'$\Psi(g.x)$')
-plt.tight_layout()
-plt.show()
-
-
-# ============================================================
-# 7. FULL CNN OUTPUT
-# ============================================================
-
-with torch.no_grad():
-
-    y = net(x)
-    gy = net(gx)
-
-print("\nFull C4CNN:")
-print("Output shape:", y.shape)
-
-print(
-    "Maximum difference between outputs:",
-    torch.max(torch.abs(y - gy)).item()
+fig, axes = plt.subplots(
+    5, 4,
+    figsize=(16, 20)
 )
 
+row_titles = [
+    "Input x",
+    "Transformed input gx",
+    "C(x)",
+    "C(gx)",
+    "gC(x)"
+]
 
-# ============================================================
-# 8. VISUALIZATION OF FULL CNN OUTPUT
-# ============================================================
+data = [x, gx, y, gy, expected_gy]
 
-plt.figure(figsize=(6, 5))
+for row in range(5):
 
-plt.imshow(y[0, 33].detach().numpy(), cmap='jet')
-plt.title(r'$\Psi(x)$')
-plt.colorbar()
+    for col in range(4):
+
+        axes[row, col].imshow(
+            data[row][0, 0, col].detach().cpu().numpy(),
+            cmap='gray' if row < 2 else 'jet'
+        )
+
+        axes[row, col].set_title(
+            f"Channel {col+1}",
+            fontsize=11,
+            pad=8
+        )
+
+        axes[row, col].axis('off')
+
+    axes[row, 0].annotate(
+        row_titles[row],
+        xy=(-0.15, 0.5),
+        xycoords='axes fraction',
+        ha='right',
+        va='center',
+        fontsize=11
+    )
+
+plt.subplots_adjust(
+    left=0.18,
+    right=0.98,
+    top=0.97,
+    bottom=0.02,
+    hspace=0.35,
+    wspace=0.08
+)
+
 plt.show()
 
-plt.figure(figsize=(6, 5))
 
-plt.imshow(gy[0, 33].detach().numpy(), cmap='jet')
-plt.title(r'$\Psi(g.x)$')
-plt.colorbar()
-plt.show()
