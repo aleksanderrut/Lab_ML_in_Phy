@@ -539,3 +539,122 @@ plt.subplots_adjust(
 plt.show()
 
 
+# ============================================================
+# LIFTING CONVOLUTION – EQUIVARIANCE TEST
+# ============================================================
+
+layer = net.lifting
+layer.eval()
+
+# ------------------------------------------------------------
+# 1. Load original image
+# ------------------------------------------------------------
+
+image_path = r"Projekt3\imag_floder\imag_sq.jpg"
+
+image = Image.open(image_path).convert('L')
+image_tensor = transforms.ToTensor()(image)
+
+# Shape: (1, 1, H, W)
+x = image_tensor.unsqueeze(0)
+
+# Rotate image by 90 degrees
+Rx = torch.rot90(x, 1, dims=(-2, -1))
+
+print("Input shape:", x.shape)
+print("Rotated input shape:", Rx.shape)
+
+
+# ------------------------------------------------------------
+# 2. Apply LiftingConv2d
+# ------------------------------------------------------------
+
+with torch.no_grad():
+
+    # Output for original image
+    y = layer(x)
+
+    # Output for rotated image
+    Ry = layer(Rx)
+
+    # Rotate original output
+    expected_Ry = torch.rot90(y, 1, dims=(-2, -1)).roll(1, dims=-3)
+
+    # Difference
+    difference = torch.abs(Ry - expected_Ry)
+
+
+print("\nLiftingConv2d equivariance test:")
+print("Output shape:", y.shape)
+print("Maximum difference:", difference.max().item())
+print("Mean difference:", difference.mean().item())
+
+# ------------------------------------------------------------
+# 3. VISUALIZATION – 3 ROWS x 4 COLUMNS
+# ------------------------------------------------------------
+
+print("x:", x.shape)
+print("Rx:", Rx.shape)
+print("C(x):", y.shape)
+print("C(Rx):", Ry.shape)
+print("R C(x):", expected_Ry.shape)
+
+fig, axes = plt.subplots(3, 4, figsize=(16, 12))
+
+row_titles = ["Input image", "C(Rx)", "R C(x)"]
+
+for col in range(4):
+
+    # Row 1: original and rotated input
+    img = x[0, 0] if col == 0 else Rx[0, 0]
+
+    axes[0, col].imshow(
+        img.detach().cpu().squeeze().numpy(),
+        cmap='gray'
+    )
+
+    axes[0, col].set_title(
+        "Original x" if col == 0 else "Rotated Rx",
+        fontsize=11,
+        pad=8
+    )
+
+    # Row 2: C(Rx)
+    axes[1, col].imshow(
+        Ry[0, 0, col].detach().cpu().numpy(),
+        cmap='jet'
+    )
+
+    axes[1, col].set_title(f"Orientation {col * 90}°")
+
+    # Row 3: R C(x)
+    axes[2, col].imshow(
+        expected_Ry[0, 0, col].detach().cpu().numpy(),
+        cmap='jet'
+    )
+
+    axes[2, col].set_title(f"Orientation {col * 90}°")
+
+    for row in range(3):
+        axes[row, col].axis('off')
+
+for row, title in enumerate(row_titles):
+    axes[row, 0].annotate(
+        title,
+        xy=(-0.15, 0.5),
+        xycoords='axes fraction',
+        ha='right',
+        va='center',
+        fontsize=11
+    )
+
+plt.subplots_adjust(
+    left=0.18,
+    right=0.98,
+    top=0.97,
+    bottom=0.02,
+    hspace=0.35,
+    wspace=0.08
+)
+
+plt.show()
