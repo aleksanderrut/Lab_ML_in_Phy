@@ -14,7 +14,7 @@ MODELS = ['CNN1', 'CNN2', 'CNN3', 'C4CNN1', 'C4CNN2', 'C4CNN3', 'C4CNN4']
 DPI = 250
 
 # Y-axis limits for model comparison
-Y_MIN = 60
+Y_MIN = 80
 Y_MAX = 100
 Y_STEP = 5
 
