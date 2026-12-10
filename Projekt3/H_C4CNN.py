@@ -395,7 +395,7 @@ def main():
     save_results(results)
     results.append(train_C4CNN4())
     save_results(results)
-    results.append(train_C4CNN3())
+    results.append(train_C4CNN2())
     save_results(results)
 
 if __name__ == '__main__':

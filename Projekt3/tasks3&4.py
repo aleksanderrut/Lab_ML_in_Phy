@@ -276,56 +276,56 @@ class C4CNN(torch.nn.Module):
 net = C4CNN()
 net.eval()
 
-# ============================================================
-# 2. VISUALIZATION OF LIFTING FILTERS
-# ============================================================
+# # ============================================================
+# # 2. VISUALIZATION OF LIFTING FILTERS
+# # ============================================================
 
-_filter, _bias = net.lifting.build_filter()
+# _filter, _bias = net.lifting.build_filter()
 
-print("\nLiftingConv2d:")
-print("Learnable weights:", net.lifting.weight.shape)
-print("Generated filters:", _filter.shape)
+# print("\nLiftingConv2d:")
+# print("Learnable weights:", net.lifting.weight.shape)
+# print("Generated filters:", _filter.shape)
 
-fig, axes = plt.subplots(
-    8, 4,
-    figsize=(10, 16),
-    constrained_layout=True
-)
+# fig, axes = plt.subplots(
+#     8, 4,
+#     figsize=(10, 16),
+#     constrained_layout=True
+# )
 
-vmax = _filter.abs().max().item()
-vmin = -vmax
+# vmax = _filter.abs().max().item()
+# vmin = -vmax
 
-for i in range(8):
-    for r in range(4):
+# for i in range(8):
+#     for r in range(4):
 
-        im = axes[i, r].imshow(
-            _filter[i, r, 0].detach().numpy(),
-            cmap='RdBu_r',
-            vmin=vmin,
-            vmax=vmax
-        )
+#         im = axes[i, r].imshow(
+#             _filter[i, r, 0].detach().numpy(),
+#             cmap='RdBu_r',
+#             vmin=vmin,
+#             vmax=vmax
+#         )
 
-        axes[i, r].set_title(
-            f'Filter {i}, rotation {r * 90}°',
-            fontsize=9,
-            pad=5
-        )
+#         axes[i, r].set_title(
+#             f'Filter {i}, rotation {r * 90}°',
+#             fontsize=9,
+#             pad=5
+#         )
 
-        axes[i, r].axis('off')
+#         axes[i, r].axis('off')
 
-fig.colorbar(
-    im,
-    ax=axes,
-    shrink=0.7,
-    label='Weight value'
-)
+# fig.colorbar(
+#     im,
+#     ax=axes,
+#     shrink=0.7,
+#     label='Weight value'
+# )
 
-fig.suptitle(
-    "LiftingConv2d – rotated filters",
-    fontsize=14
-)
+# fig.suptitle(
+#     "LiftingConv2d – rotated filters",
+#     fontsize=14
+# )
 
-plt.show()
+# plt.show()
 
 
 # ============================================================
@@ -367,7 +367,7 @@ for r_out in range(4):
         )
 
         axes[r_out, r_in].set_title(
-            f'Out: {r_out * 90}°, In: {r_in * 90}°',
+            f'RT^{r_out}, In: {r_in * 90}°',
             fontsize=9,
             pad=5
         )
@@ -389,272 +389,409 @@ fig.suptitle(
 plt.show()
 
 
-# ============================================================
-# GROUP CONVOLUTION – EQUIVARIANCE TEST
-# ============================================================
+# # ============================================================
+# # GROUP CONVOLUTION – EQUIVARIANCE TEST
+# # ============================================================
 
-layer = net.hidden_layers[0][0]
-layer.eval()
+# layer = net.hidden_layers[0][0]
+# layer.eval()
 
-# ------------------------------------------------------------
-# 1. Load image and extract 4 different fragments
-# ------------------------------------------------------------
+# # ------------------------------------------------------------
+# # 1. Load image and extract 4 different fragments
+# # ------------------------------------------------------------
 
-image_path = r"Projekt3\imag_floder\imag_sq.jpg"
+# image_path = r"Projekt3\imag_floder\imag_sq.jpg"
 
-image = Image.open(image_path).convert('L')
-image_tensor = transforms.ToTensor()(image)
+# image = Image.open(image_path).convert('L')
+# image_tensor = transforms.ToTensor()(image)
 
-# Image dimensions
-_, H, W = image_tensor.shape
+# # Image dimensions
+# _, H, W = image_tensor.shape
 
-# Divide image into 4 different fragments
-h, w = H // 2, W // 2
+# # Divide image into 4 different fragments
+# h, w = H // 2, W // 2
 
-fragments = [
-    image_tensor[:, :h, :w],       # Top-left
-    image_tensor[:, :h, w:],       # Top-right
-    image_tensor[:, h:, :w],       # Bottom-left
-    image_tensor[:, h:, w:]        # Bottom-right
-]
+# fragments = [
+#     image_tensor[:, :h, :w],       # Top-left
+#     image_tensor[:, :h, w:],       # Top-right
+#     image_tensor[:, h:, :w],       # Bottom-left
+#     image_tensor[:, h:, w:]        # Bottom-right
+# ]
 
-# Make all fragments have the same size
-fragments = [
-    torch.nn.functional.interpolate(
-        fragment.unsqueeze(0),
-        size=(h, w),
-        mode='bilinear',
-        align_corners=False
-    ).squeeze(0)
-    for fragment in fragments
-]
+# # Make all fragments have the same size
+# fragments = [
+#     torch.nn.functional.interpolate(
+#         fragment.unsqueeze(0),
+#         size=(h, w),
+#         mode='bilinear',
+#         align_corners=False
+#     ).squeeze(0)
+#     for fragment in fragments
+# ]
 
-# Stack fragments as orientation channels
-# Shape: (1, 4, h, w)
+# # Stack fragments as orientation channels
+# # Shape: (1, 4, h, w)
 
-x = torch.stack(fragments, dim=1)
+# x = torch.stack(fragments, dim=1)
 
-# Add feature-channel dimension
-# Shape: (1, 1, 4, h, w)
+# # Add feature-channel dimension
+# # Shape: (1, 1, 4, h, w)
 
-x = x.unsqueeze(1)
+# x = x.unsqueeze(1)
 
-# Repeat over feature channels
-# Shape: (1, layer.in_channels, 4, h, w)
+# # Repeat over feature channels
+# # Shape: (1, layer.in_channels, 4, h, w)
 
-x = x.repeat(1, layer.in_channels, 1, 1, 1)
+# x = x.repeat(1, layer.in_channels, 1, 1, 1)
 
-print("Input shape:", x.shape)
+# print("Input shape:", x.shape)
 
 
-# ------------------------------------------------------------
-# 2. Create transformed input
-# ------------------------------------------------------------
+# # ------------------------------------------------------------
+# # 2. Create transformed input
+# # ------------------------------------------------------------
 
-gx = rotate(x, 1).roll(1, dims=-3)
+# gx = rotate(x, 1).roll(1, dims=-3)
 
-print("Transformed input shape:", gx.shape)
+# print("Transformed input shape:", gx.shape)
 
 
-# ------------------------------------------------------------
-# 3. Apply GroupConv2d
-# ------------------------------------------------------------
+# # ------------------------------------------------------------
+# # 3. Apply GroupConv2d
+# # ------------------------------------------------------------
 
-with torch.no_grad():
+# with torch.no_grad():
 
-    # Original input
-    y = layer(x)
+#     # Original input
+#     y = layer(x)
 
-    # Transformed input
-    gy = layer(gx)
+#     # Transformed input
+#     gy = layer(gx)
 
-    # Transform original output
-    expected_gy = rotate(y, 1).roll(1, dims=-3)
+#     # Transform original output
+#     expected_gy = rotate(y, 1).roll(1, dims=-3)
 
-    # Difference
-    difference = torch.abs(gy - expected_gy)
+#     # Difference
+#     difference = torch.abs(gy - expected_gy)
 
 
-print("\nGroupConv2d equivariance test:")
-print("Input shape:", x.shape)
-print("Output shape:", y.shape)
-print("Maximum difference:", difference.max().item())
-print("Mean difference:", difference.mean().item())
+# print("\nGroupConv2d equivariance test:")
+# print("Input shape:", x.shape)
+# print("Output shape:", y.shape)
+# print("Maximum difference:", difference.max().item())
+# print("Mean difference:", difference.mean().item())
 
 
-# ------------------------------------------------------------
-# 4. VISUALIZATION – 5 ROWS x 4 CHANNELS
-# ------------------------------------------------------------
+# # ------------------------------------------------------------
+# # 4. VISUALIZATION – 5 ROWS x 4 CHANNELS
+# # ------------------------------------------------------------
 
-fig, axes = plt.subplots(
-    5, 4,
-    figsize=(16, 20)
-)
+# fig, axes = plt.subplots(
+#     5, 4,
+#     figsize=(16, 20)
+# )
+
+# row_titles = [
+#     "Input x",
+#     "Transformed input gx",
+#     "C(x)",
+#     "C(gx)",
+#     "gC(x)"
+# ]
+
+# data = [x, gx, y, gy, expected_gy]
+
+# for row in range(5):
+
+#     for col in range(4):
+
+#         axes[row, col].imshow(
+#             data[row][0, 0, col].detach().cpu().numpy(),
+#             cmap='gray' if row < 2 else 'jet'
+#         )
+
+#         axes[row, col].set_title(
+#             f"Channel {col+1}",
+#             fontsize=11,
+#             pad=8
+#         )
+
+#         axes[row, col].axis('off')
+
+#     axes[row, 0].annotate(
+#         row_titles[row],
+#         xy=(-0.15, 0.5),
+#         xycoords='axes fraction',
+#         ha='right',
+#         va='center',
+#         fontsize=11
+#     )
+
+# plt.subplots_adjust(
+#     left=0.18,
+#     right=0.98,
+#     top=0.97,
+#     bottom=0.02,
+#     hspace=0.35,
+#     wspace=0.08
+# )
+
+# plt.show()
+
+
+# # ============================================================
+# # LIFTING CONVOLUTION – EQUIVARIANCE TEST
+# # FOUR DIFFERENT 5x5 KERNELS
+# # ============================================================
 
-row_titles = [
-    "Input x",
-    "Transformed input gx",
-    "C(x)",
-    "C(gx)",
-    "gC(x)"
-]
+# import torch
+# import numpy as np
+# import matplotlib.pyplot as plt
+# from PIL import Image
+# from torchvision import transforms
 
-data = [x, gx, y, gy, expected_gy]
+# # ------------------------------------------------------------
+# # 1. Load image
+# # ------------------------------------------------------------
 
-for row in range(5):
+# image_path = r"Projekt3\imag_floder\imag_sq.jpg"
 
-    for col in range(4):
+# image = Image.open(image_path).convert('L')
+# image_tensor = transforms.ToTensor()(image)
 
-        axes[row, col].imshow(
-            data[row][0, 0, col].detach().cpu().numpy(),
-            cmap='gray' if row < 2 else 'jet'
-        )
+# x = image_tensor.unsqueeze(0)
+# Rx = rotate(x, 1)
 
-        axes[row, col].set_title(
-            f"Channel {col+1}",
-            fontsize=11,
-            pad=8
-        )
+# print("Input shape:", x.shape)
+# print("Rotated input shape:", Rx.shape)
 
-        axes[row, col].axis('off')
 
-    axes[row, 0].annotate(
-        row_titles[row],
-        xy=(-0.15, 0.5),
-        xycoords='axes fraction',
-        ha='right',
-        va='center',
-        fontsize=11
-    )
+# # ------------------------------------------------------------
+# # 2. Define four different 5x5 kernels
+# # ------------------------------------------------------------
 
-plt.subplots_adjust(
-    left=0.18,
-    right=0.98,
-    top=0.97,
-    bottom=0.02,
-    hspace=0.35,
-    wspace=0.08
-)
+# kernels = torch.tensor([
 
-plt.show()
+#     # 1. Vertical edges
+#     [
+#         [-1., -2.,  0.,  2.,  1.],
+#         [-2., -4.,  0.,  4.,  2.],
+#         [-3., -6.,  0.,  6.,  3.],
+#         [-2., -4.,  0.,  4.,  2.],
+#         [-1., -2.,  0.,  2.,  1.]
+#     ],
 
+#     # 2. Horizontal edges
+#     [
+#         [-1., -2., -3., -2., -1.],
+#         [-2., -4., -6., -4., -2.],
+#         [ 0.,  0.,  0.,  0.,  0.],
+#         [ 2.,  4.,  6.,  4.,  2.],
+#         [ 1.,  2.,  3.,  2.,  1.]
+#     ],
 
-# ============================================================
-# LIFTING CONVOLUTION – EQUIVARIANCE TEST
-# ============================================================
+#     # 3. Diagonal edges – direction 1
+#     [
+#         [-5., -4., -3., -2., -1.],
+#         [-4., -3., -2., -1.,  0.],
+#         [-3., -2.,  0.,  2.,  3.],
+#         [-2., -1.,  2.,  3.,  4.],
+#         [-1.,  0.,  3.,  4.,  5.]
+#     ],
 
-layer = net.lifting
-layer.eval()
+#     # 4. Diagonal edges – opposite direction
+#     [
+#         [-1.,  0.,  3.,  4.,  5.],
+#         [-2., -1.,  2.,  3.,  4.],
+#         [-3., -2.,  0.,  2.,  3.],
+#         [-4., -3., -2., -1.,  0.],
+#         [-5., -4., -3., -2., -1.]
+#     ]
 
-# ------------------------------------------------------------
-# 1. Load original image
-# ------------------------------------------------------------
+# ], dtype=torch.float32)
 
-image_path = r"Projekt3\imag_floder\imag_sq.jpg"
 
-image = Image.open(image_path).convert('L')
-image_tensor = transforms.ToTensor()(image)
+# # ------------------------------------------------------------
+# # 3. Create LiftingConv2d with four filters
+# # ------------------------------------------------------------
 
-# Shape: (1, 1, H, W)
-x = image_tensor.unsqueeze(0)
+# layer = LiftingConv2d(
+#     in_channels=1,
+#     out_channels=4,
+#     kernel_size=5,
+#     padding=2
+# )
 
-# Rotate image by 90 degrees
-Rx = torch.rot90(x, 1, dims=(-2, -1))
+# with torch.no_grad():
+#     layer.weight.copy_(kernels.unsqueeze(1))
+#     layer.bias.zero_()
 
-print("Input shape:", x.shape)
-print("Rotated input shape:", Rx.shape)
+# layer.eval()
 
 
-# ------------------------------------------------------------
-# 2. Apply LiftingConv2d
-# ------------------------------------------------------------
+# # ------------------------------------------------------------
+# # 4. Apply LiftingConv2d
+# # ------------------------------------------------------------
 
-with torch.no_grad():
+# with torch.no_grad():
 
-    # Output for original image
-    y = layer(x)
+#     y = layer(x)
+#     Ry = layer(Rx)
 
-    # Output for rotated image
-    Ry = layer(Rx)
+#     expected_Ry = rotate(y, 1).roll(1, dims=-3)
 
-    # Rotate original output
-    expected_Ry = torch.rot90(y, 1, dims=(-2, -1)).roll(1, dims=-3)
+#     difference = torch.abs(Ry - expected_Ry)
 
-    # Difference
-    difference = torch.abs(Ry - expected_Ry)
 
+# print("\nLiftingConv2d equivariance test:")
+# print("Output shape:", y.shape)
+# print("Maximum difference:", difference.max().item())
+# print("Mean difference:", difference.mean().item())
 
-print("\nLiftingConv2d equivariance test:")
-print("Output shape:", y.shape)
-print("Maximum difference:", difference.max().item())
-print("Mean difference:", difference.mean().item())
 
-# ------------------------------------------------------------
-# 3. VISUALIZATION – 3 ROWS x 4 COLUMNS
-# ------------------------------------------------------------
+# # ------------------------------------------------------------
+# # 5. Display input images
+# # ------------------------------------------------------------
 
-print("x:", x.shape)
-print("Rx:", Rx.shape)
-print("C(x):", y.shape)
-print("C(Rx):", Ry.shape)
-print("R C(x):", expected_Ry.shape)
+# fig, axes = plt.subplots(1, 2, figsize=(9, 4))
 
-fig, axes = plt.subplots(3, 4, figsize=(16, 12))
+# axes[0].imshow(x[0, 0].cpu().numpy(), cmap='gray')
+# axes[0].set_title("Original image", pad=12)
 
-row_titles = ["Input image", "C(Rx)", "R C(x)"]
+# axes[1].imshow(Rx[0, 0].cpu().numpy(), cmap='gray')
+# axes[1].set_title("Rotated image (90°)", pad=12)
 
-for col in range(4):
+# for ax in axes:
+#     ax.axis('off')
 
-    # Row 1: original and rotated input
-    img = x[0, 0] if col == 0 else Rx[0, 0]
+# fig.suptitle("Input images", fontsize=15, y=1.03)
+# plt.tight_layout()
+# plt.show()
 
-    axes[0, col].imshow(
-        img.detach().cpu().squeeze().numpy(),
-        cmap='gray'
-    )
 
-    axes[0, col].set_title(
-        "Original x" if col == 0 else "Rotated Rx",
-        fontsize=11,
-        pad=8
-    )
+# # ------------------------------------------------------------
+# # 6. VISUALIZATION – 3 ROWS x 4 COLUMNS
+# # ------------------------------------------------------------
 
-    # Row 2: C(Rx)
-    axes[1, col].imshow(
-        Ry[0, 0, col].detach().cpu().numpy(),
-        cmap='jet'
-    )
+# fig, axes = plt.subplots(3, 4, figsize=(17, 12))
 
-    axes[1, col].set_title(f"Orientation {col * 90}°")
+# row_titles = ["Input images", "C(x)", "C(Rx)"]
 
-    # Row 3: R C(x)
-    axes[2, col].imshow(
-        expected_Ry[0, 0, col].detach().cpu().numpy(),
-        cmap='jet'
-    )
+# # ------------------------------------------------------------
+# # Row 1: Input images
+# # ------------------------------------------------------------
 
-    axes[2, col].set_title(f"Orientation {col * 90}°")
+# axes[0, 0].imshow(x[0, 0].cpu().numpy(), cmap='gray')
+# axes[0, 0].set_title("Original image", fontsize=11, pad=10)
 
-    for row in range(3):
-        axes[row, col].axis('off')
+# axes[0, 1].imshow(Rx[0, 0].cpu().numpy(), cmap='gray')
+# axes[0, 1].set_title("Rotated image", fontsize=11, pad=10)
 
-for row, title in enumerate(row_titles):
-    axes[row, 0].annotate(
-        title,
-        xy=(-0.15, 0.5),
-        xycoords='axes fraction',
-        ha='right',
-        va='center',
-        fontsize=11
-    )
+# axes[0, 2].axis('off')
+# axes[0, 3].axis('off')
 
-plt.subplots_adjust(
-    left=0.18,
-    right=0.98,
-    top=0.97,
-    bottom=0.02,
-    hspace=0.35,
-    wspace=0.08
-)
 
-plt.show()
+# # ------------------------------------------------------------
+# # Common color scale
+# # ------------------------------------------------------------
+
+# all_data = torch.cat([
+#     y.flatten(),
+#     Ry.flatten()
+# ])
+
+# vmax = all_data.abs().max().item()
+# vmin = -vmax
+
+
+# # ------------------------------------------------------------
+# # Rows 2 and 3: ALL FOUR ORIENTATIONS
+# # ------------------------------------------------------------
+
+# for col in range(4):
+
+#     # C(x) – four orientations of the FIRST filter
+#     im1 = axes[1, col].imshow(
+#         y[0, 0, col].detach().cpu().numpy(),
+#         cmap='jet',
+#         vmin=vmin,
+#         vmax=vmax
+#     )
+
+#     axes[1, col].set_title(
+#         f"Orientation {col * 90}°",
+#         fontsize=11,
+#         pad=10
+#     )
+
+#     # C(Rx) – same filter, same four orientations
+#     im2 = axes[2, col].imshow(
+#         Ry[0, 0, col].detach().cpu().numpy(),
+#         cmap='jet',
+#         vmin=vmin,
+#         vmax=vmax
+#     )
+
+#     axes[2, col].set_title(
+#         f"Orientation {col * 90}°",
+#         fontsize=11,
+#         pad=10
+#     )
+
+
+# # ------------------------------------------------------------
+# # Row labels
+# # ------------------------------------------------------------
+
+# for row, title in enumerate(row_titles):
+
+#     axes[row, 0].annotate(
+#         title,
+#         xy=(-0.18, 0.5),
+#         xycoords='axes fraction',
+#         ha='right',
+#         va='center',
+#         fontsize=12,
+#         fontweight='bold'
+#     )
+
+
+# # ------------------------------------------------------------
+# # Colorbars
+# # ------------------------------------------------------------
+
+# for row in [1, 2]:
+
+#     for col in range(4):
+
+#         fig.colorbar(
+#             axes[row, col].images[0],
+#             ax=axes[row, col],
+#             fraction=0.046,
+#             pad=0.04
+#         )
+
+
+# # ------------------------------------------------------------
+# # Final layout
+# # ------------------------------------------------------------
+
+# for ax in axes.flat:
+#     ax.axis('off')
+
+# fig.suptitle(
+#     "Lifting Convolution – Rototranslation Equivariance",
+#     fontsize=16,
+#     y=0.98
+# )
+
+# plt.subplots_adjust(
+#     left=0.17,
+#     right=0.94,
+#     top=0.90,
+#     bottom=0.04,
+#     hspace=0.40,
+#     wspace=0.35
+# )
+
+# plt.show()

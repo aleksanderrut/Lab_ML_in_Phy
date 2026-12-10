@@ -8,14 +8,14 @@ from matplotlib.ticker import LogLocator, LogFormatterMathtext, NullFormatter
 import numpy as np
 
 # PARAMETERS
-DATA_DIR = Path(__file__).resolve().parent / 'hydrogen_results'
-OUTPUT_DIR = Path(__file__).resolve().parent / 'figs'
+DATA_DIR = Path(__file__).resolve().parent / 'hydrogen_results_50epok'
+OUTPUT_DIR = Path(__file__).resolve().parent / 'figs_50epok'
 MODELS = ['CNN1', 'CNN2', 'CNN3', 'C4CNN1', 'C4CNN2', 'C4CNN3', 'C4CNN4']
 DPI = 250
 
 # Y-axis limits for model comparison
-Y_MIN = 80
-Y_MAX = 100
+Y_MIN = 90
+Y_MAX = 105
 Y_STEP = 5
 
 plt.rcParams.update({
