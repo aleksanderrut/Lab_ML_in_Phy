@@ -1,0 +1,2 @@
+architecture,trainable_parameters,best_epoch,best_val_accuracy,test_loss,test_accuracy
+CNN1,24835,45,0.946,0.15197645354270936,0.946
