@@ -5,14 +5,12 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from PIL import Image
 
-
 def translate(x, v):
     return x.roll((v[0], v[1]), dims=(-2, -1))
 
 
 def rotate(x, r):
     return x.rot90(r, dims=(-2, -1))
-
 
 # PARAMETRY I WCZYTANIE OBRAZU
 image_path = Path(r"C:\Users\aleks\Desktop\PWR\uczenie maszynowe w fizyce\Lab_2\Projekt3\imag_floder\imag_sq.jpg")
@@ -22,14 +20,12 @@ SHOW_PLOTS = False  # True: wyswietlenie wszystkich rysunkow na koncu
 v_list = [(0, 90), (60, 0), (60, 90), (-60, -90)]
 r_list = [0, 1, 2, 3]
 
-
 # funkcja nakładajacą konwolucje
 def convolution(x, kernel, periodic):
     p = kernel.shape[-1] // 2
     if periodic:
         return torch.conv2d(F.pad(x, (p, p, p, p), mode='circular'), kernel, bias=None, padding=0)
     return torch.conv2d(x, kernel, bias=None, padding=p)
-
 
 # Zlozenie warstw: Conv, Conv -> Conv lub Conv -> ReLU.
 def apply_layers(x, kernel, periodic, layers):
@@ -42,12 +38,10 @@ def apply_layers(x, kernel, periodic, layers):
         raise ValueError(f'Unknown layer configuration: {layers}')
     return x
 
-
 def save_figure(fig, path):
     fig.savefig(path, dpi=DPI, bbox_inches='tight', pad_inches=0.15)
     if not SHOW_PLOTS:
         plt.close(fig)
-
 
 def plot_kernel(kernel, name, folder):
     values = kernel[0, 0].numpy()
@@ -65,7 +59,6 @@ def plot_kernel(kernel, name, folder):
     ax.set_yticks([])
     fig.colorbar(im, ax=ax, shrink=.85)
     save_figure(fig, folder / 'kernel.png')
-
 
 def plot_equivariance(x, kernel, name, folder, mode, layers='conv'):
     folder.mkdir(parents=True, exist_ok=True)
@@ -183,7 +176,6 @@ def plot_equivariance(x, kernel, name, folder, mode, layers='conv'):
     fig_diff.colorbar(im_diff, ax=axes_diff.ravel().tolist(), shrink=.85)
     save_figure(fig_diff, folder / '02_differences.png')
 
-
 def main():
     with Image.open(image_path) as image:
         x = torch.from_numpy(np.array(image.convert('L'), dtype=np.float32) / 255.0)
@@ -228,7 +220,6 @@ def main():
 
     if SHOW_PLOTS:
         plt.show()
-
 
 if __name__ == '__main__':
     main()
