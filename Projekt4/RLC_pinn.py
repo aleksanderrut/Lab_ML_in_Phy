@@ -3,6 +3,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import matplotlib.pyplot as plt
+import copy
 
 def plot_signals(signals, t_axis = None, labels=None, points=None, pointlabels=None):
     fig, ax = plt.subplots()
@@ -205,17 +206,18 @@ class NN_solver:
 class Training:
 
     def __init__(self, nn_solver, no_epochs, lr,
-                 physics_loss=True, method='fd'):
+                 physics_loss=True, method='fd',
+                 best_window=1000):
 
         self.nn_solver = nn_solver
         self.no_epochs = no_epochs
         self.datalossF = nn.MSELoss()
         self.physics_loss = physics_loss
         self.method = method.lower()
+        self.best_window = best_window
 
         self.optimizer = torch.optim.Adam(
-            self.nn_solver.predictor.parameters(),
-            lr=lr
+            self.nn_solver.predictor.parameters(), lr=lr
         )
 
         if self.method not in ['fd', 'autograd']:
@@ -228,6 +230,8 @@ class Training:
         }
 
         self.training_time = None
+        self.best_epoch = None
+        self.best_loss = float('inf')
 
     def calculate_physics_loss(self):
 
@@ -235,7 +239,6 @@ class Training:
             residual = self.nn_solver.f_nn0(
                 self.nn_solver.collocation_points
             )
-
         else:
             residual = self.nn_solver.f_nn1(
                 self.nn_solver.collocation_points
@@ -246,6 +249,8 @@ class Training:
     def training_loop(self):
 
         start = time.perf_counter()
+
+        best_weights = None
 
         for epoch in range(self.no_epochs):
 
@@ -270,9 +275,22 @@ class Training:
             loss.backward()
             self.optimizer.step()
 
-            self.history['total'].append(loss.item())
+            total_loss = loss.item()
+
+            self.history['total'].append(total_loss)
             self.history['data'].append(dataL.item())
             self.history['physics'].append(physicsL.item())
+
+            # Find best model within the last best_window epochs
+            window_start = max(0, epoch - self.best_window + 1)
+
+            if epoch >= self.no_epochs - self.best_window:
+                if total_loss < self.best_loss:
+                    self.best_loss = total_loss
+                    self.best_epoch = epoch
+                    best_weights = copy.deepcopy(
+                        self.nn_solver.predictor.state_dict()
+                    )
 
             if epoch % 1000 == 0:
                 print(
@@ -281,12 +299,15 @@ class Training:
                     f"Physics Loss: {physicsL.item():.6e}"
                 )
 
+        # Restore best model
+        if best_weights is not None:
+            self.nn_solver.predictor.load_state_dict(best_weights)
+
         self.training_time = time.perf_counter() - start
 
-        print(
-            f"\nTraining time ({self.method}): "
-            f"{self.training_time:.3f} s"
-        )
+        print(f"\n[{self.method}] Best epoch: {self.best_epoch}")
+        print(f"[{self.method}] Best loss: {self.best_loss:.6e}")
+        print(f"Training time: {self.training_time:.3f} s")
 
         return self.history
 
@@ -340,18 +361,20 @@ learning_rate = 1.e-3
 
 train_fd = Training(
     solver_nn_fd,
-    no_epochs=no_epochs,
-    lr=learning_rate,
+    no_epochs=20000,
+    lr=1.e-3,
     physics_loss=True,
-    method='fd'
+    method='fd',
+    best_window=1000
 )
 
 train_ad = Training(
     solver_nn_ad,
-    no_epochs=no_epochs,
-    lr=learning_rate,
+    no_epochs=20000,
+    lr=1.e-3,
     physics_loss=True,
-    method='autograd'
+    method='autograd',
+    best_window=1000
 )
 
 # Train both models
