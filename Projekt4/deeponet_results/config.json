@@ -1,0 +1,27 @@
+{
+    "device": "cuda",
+    "M": 50,
+    "Q_train": 100,
+    "K_train": 5,
+    "N_train": 2000,
+    "N_valid": 300,
+    "N_test": 100,
+    "baseline": {
+        "epochs": 50,
+        "batch_size": 32,
+        "learning_rate": 0.001
+    },
+    "supervised": {
+        "epochs": 500,
+        "batch_size": 64,
+        "learning_rate": 0.001
+    },
+    "physics_informed": {
+        "epochs": 500,
+        "batch_size": 32,
+        "learning_rate": 0.001,
+        "collocation_points": 100,
+        "boundary_weight": 10.0
+    },
+    "checkpoint_window": 100
+}

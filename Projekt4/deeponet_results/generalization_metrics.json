@@ -1,0 +1,117 @@
+{
+    "in_distribution": {
+        "baseline": {
+            "mse_mean": 1.767217145243194e-05,
+            "mse_median": 9.596915333531797e-06,
+            "relative_l2_mean": 0.08237910270690918,
+            "relative_l2_median": 0.06289980560541153,
+            "relative_l2_90": 0.1566907912492752
+        },
+        "supervised": {
+            "mse_mean": 5.991432203700242e-07,
+            "mse_median": 1.0965162289267028e-07,
+            "relative_l2_mean": 0.00950586050748825,
+            "relative_l2_median": 0.007056972477585077,
+            "relative_l2_90": 0.018940860405564308
+        },
+        "physics_informed": {
+            "mse_mean": 2.4648269913996046e-07,
+            "mse_median": 1.4167075512716565e-08,
+            "relative_l2_mean": 0.003792775794863701,
+            "relative_l2_median": 0.0028841588646173477,
+            "relative_l2_90": 0.007078666239976883
+        }
+    },
+    "high_frequency_6_10": {
+        "baseline": {
+            "mse_mean": 0.0005736532621085644,
+            "mse_median": 0.000338639976689592,
+            "relative_l2_mean": 8.32595443725586,
+            "relative_l2_median": 7.460765838623047,
+            "relative_l2_90": 13.775458335876465
+        },
+        "supervised": {
+            "mse_mean": 0.0004166268918197602,
+            "mse_median": 0.0003423338057473302,
+            "relative_l2_mean": 8.115935325622559,
+            "relative_l2_median": 7.186240196228027,
+            "relative_l2_90": 11.599987983703613
+        },
+        "physics_informed": {
+            "mse_mean": 0.00459985202178359,
+            "mse_median": 0.0021327808499336243,
+            "relative_l2_mean": 24.148408889770508,
+            "relative_l2_median": 19.97819709777832,
+            "relative_l2_90": 44.882442474365234
+        }
+    },
+    "high_frequency_11_20": {
+        "baseline": {
+            "mse_mean": 0.0008820290095172822,
+            "mse_median": 0.0006468793726526201,
+            "relative_l2_mean": 26.125877380371094,
+            "relative_l2_median": 22.55659294128418,
+            "relative_l2_90": 44.60310363769531
+        },
+        "supervised": {
+            "mse_mean": 0.0026576367672532797,
+            "mse_median": 0.0014517692616209388,
+            "relative_l2_mean": 44.11117172241211,
+            "relative_l2_median": 36.70833206176758,
+            "relative_l2_90": 76.26947784423828
+        },
+        "physics_informed": {
+            "mse_mean": 0.0077940658666193485,
+            "mse_median": 0.004640653263777494,
+            "relative_l2_mean": 73.70785522460938,
+            "relative_l2_median": 70.58655548095703,
+            "relative_l2_90": 134.64453125
+        }
+    },
+    "large_amplitudes": {
+        "baseline": {
+            "mse_mean": 0.0027377111837267876,
+            "mse_median": 0.0006894794059917331,
+            "relative_l2_mean": 0.2154545933008194,
+            "relative_l2_median": 0.19124911725521088,
+            "relative_l2_90": 0.3571011424064636
+        },
+        "supervised": {
+            "mse_mean": 0.0006309720920398831,
+            "mse_median": 7.337542047025636e-05,
+            "relative_l2_mean": 0.07792475074529648,
+            "relative_l2_median": 0.05384435877203941,
+            "relative_l2_90": 0.15628023445606232
+        },
+        "physics_informed": {
+            "mse_mean": 0.0005072294734418392,
+            "mse_median": 8.357555634574965e-05,
+            "relative_l2_mean": 0.07930648326873779,
+            "relative_l2_median": 0.06630855798721313,
+            "relative_l2_90": 0.15685753524303436
+        }
+    },
+    "uniform_coefficients": {
+        "baseline": {
+            "mse_mean": 4.2383016989333555e-06,
+            "mse_median": 3.2781010759208584e-06,
+            "relative_l2_mean": 0.07156427204608917,
+            "relative_l2_median": 0.0566730871796608,
+            "relative_l2_90": 0.13362176716327667
+        },
+        "supervised": {
+            "mse_mean": 6.68468089770613e-08,
+            "mse_median": 5.812501058244379e-08,
+            "relative_l2_mean": 0.009396856650710106,
+            "relative_l2_median": 0.006664954125881195,
+            "relative_l2_90": 0.014561583288013935
+        },
+        "physics_informed": {
+            "mse_mean": 1.139769079117059e-08,
+            "mse_median": 8.327851297451616e-09,
+            "relative_l2_mean": 0.0038507466670125723,
+            "relative_l2_median": 0.0024982730392366648,
+            "relative_l2_90": 0.007351073436439037
+        }
+    }
+}
