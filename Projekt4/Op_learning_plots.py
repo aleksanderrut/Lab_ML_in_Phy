@@ -286,6 +286,7 @@ plt.xticks(
 
 plt.ylabel("Mean relative L2 error")
 plt.title("Generalization performance")
+plt.yscale("log")
 plt.legend()
 plt.grid(axis="y", alpha=0.3)
 

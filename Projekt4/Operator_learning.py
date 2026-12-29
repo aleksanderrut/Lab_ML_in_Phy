@@ -19,20 +19,20 @@ from torch.utils.data import DataLoader, TensorDataset
 SEED = 42
 RESULTS_DIR = "deeponet_results"
 
-M = 50
-Q_TRAIN = 100
-K_TRAIN = 5
+M = 50 #ilość próbek funkcji źródłowych do branch network
+Q_TRAIN = 100 #liczba x-ów do trunk network
+K_TRAIN = 5 #k do modów sinusoidalnych f źródła
 
 N_TRAIN = 2000
 N_VALID = 300
 N_TEST = 100
 
-# Notebook baseline
+# Notebook baseline - taki sam jak w oryginalnym notebooku
 BASELINE_EPOCHS = 50
 BASELINE_BATCH = 32
 BASELINE_LR = 1e-3
 
-# One improved supervised configuration (no hyperparameter scan)
+# One improved supervised configuration
 SUP_EPOCHS = 500
 SUP_BATCH = 64
 SUP_LR = 1e-3
@@ -41,15 +41,15 @@ SUP_LR = 1e-3
 PHYS_EPOCHS = 500
 PHYS_BATCH = 32
 PHYS_LR = 1e-3
-N_COLLOCATION = 100
-BC_WEIGHT = 10.0
+N_COLLOCATION = 100 #ilość punktów w których sprawdzamy rów różniczkowe
+BC_WEIGHT = 10.0 #waga losu warunków brzegowych
 
 # Checkpoint: choose the best validation result from the last
 # CHECKPOINT_WINDOW epochs.
 CHECKPOINT_WINDOW = 100
 
-PRED_BATCH = 32
-X_EVAL = torch.linspace(0.0, 1.0, 201)
+PRED_BATCH = 32 #wielkość batcha przy ewaluacji
+X_EVAL = torch.linspace(0.0, 1.0, 201) #siatka x do ewaluacji i wykresów
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
